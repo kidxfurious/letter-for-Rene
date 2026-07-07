@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For R, With Love</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500;1,600&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#fffaf4;
+    --paper:#fffdf8;
+    --blush:#f8d9e3;
+    --blush-deep:#e79cb4;
+    --gold:#c9a227;
+    --gold-light:#ecd48f;
+    --gold-deep:#93711c;
+    --ink:#4a3038;
+    --ink-soft:#8a6b72;
+    --shadow-tint:236,182,199;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:
+      radial-gradient(60% 50% at 50% 0%, rgba(248,217,227,0.55), transparent 70%),
+      radial-gradient(70% 60% at 85% 100%, rgba(236,212,143,0.25), transparent 70%),
+      var(--cream);
+    font-family:'Cormorant Garamond', serif;
+    color:var(--ink);
+    overflow:hidden;
+  }
+
+  .ambient{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .mote{
+    position:absolute; border-radius:50%; opacity:.35;
+    background:radial-gradient(circle at 30% 30%, var(--gold-light), transparent 70%);
+    animation:drift linear infinite;
+  }
+  @keyframes drift{
+    0%{ transform:translateY(0) translateX(0); opacity:.15; }
+    50%{ opacity:.4; }
+    100%{ transform:translateY(-40px) translateX(10px); opacity:.15; }
+  }
+
+  .reset-btn{
+    position:fixed; top:18px; left:18px; z-index:20;
+    display:flex; align-items:center; gap:6px;
+    padding:9px 16px 9px 13px; border-radius:999px;
+    border:1px solid var(--gold);
+    background:rgba(255,253,248,0.85);
+    color:var(--gold-deep);
+    font-family:'Cormorant Garamond', serif;
+    font-size:15px; letter-spacing:.03em;
+    cursor:pointer;
+    box-shadow:0 4px 14px rgba(var(--shadow-tint),0.35);
+    transition:transform .25s ease, background .25s ease, box-shadow .25s ease;
+  }
+  .reset-btn:hover{ background:#fff; transform:translateY(-1px); box-shadow:0 6px 18px rgba(var(--shadow-tint),0.45); }
+  .reset-btn:active{ transform:translateY(0) scale(.97); }
+  .reset-btn svg{ width:14px; height:14px; display:block; }
+
+  main.stage-wrap{
+    position:relative; z-index:1;
+    height:100%; width:100%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:22px;
+    padding:20px;
+  }
+
+  .top-hint{
+    font-family:'Dancing Script', cursive;
+    font-size:clamp(20px,4.4vw,28px);
+    color:var(--gold-deep);
+    opacity:.9;
+    transition:opacity .5s ease, transform .5s ease;
+    text-align:center;
+  }
+  .top-hint.hidden{ opacity:0; transform:translateY(-8px); pointer-events:none; }
+
+  .stage{
+    position:relative;
+    width:min(86vw,420px);
+    height:min(60dvh,420px);
+    height:min(60vh,420px);
+  }
+
+  /* ---------- ENVELOPE ---------- */
+  .envelope{
+    position:absolute; inset:0; margin:auto;
+    width:100%; max-width:400px;
+    aspect-ratio:400/258;
+    perspective:1100px;
+    cursor:pointer;
+    animation:popIn .9s cubic-bezier(.34,1.56,.64,1) both;
+    filter:drop-shadow(0 18px 28px rgba(var(--shadow-tint),0.4));
+  }
+  .envelope.is-done{
+    transition:opacity .55s ease, transform .55s ease;
+    opacity:0; transform:translateY(14px) scale(.94);
+    pointer-events:none;
+  }
+  @keyframes popIn{
+    0%{ opacity:0; transform:scale(.55) translateY(26px); }
+    100%{ opacity:1; transform:scale(1) translateY(0); }
+  }
+
+  .envelope-body{ position:absolute; inset:0; z-index:1; }
+  .envelope-body svg{ width:100%; height:100%; display:block; overflow:visible; }
+  .env-rect{ fill:var(--paper); stroke:var(--gold); stroke-width:3; }
+  .env-crease{ stroke:var(--gold); stroke-width:2; opacity:.75; }
+
+  .flap{
+    position:absolute; inset:0; z-index:2;
+    transform-origin:50% 0%;
+    transform-style:preserve-3d;
+  }
+  .envelope.is-breaking .flap{
+    animation:flapOpen .75s .12s cubic-bezier(.6,.05,.25,1) forwards;
+  }
+  @keyframes flapOpen{
+    0%{ transform:rotateX(0deg); }
+    100%{ transform:rotateX(-162deg); }
+  }
+  .flap-gold{ position:absolute; inset:0; background:var(--gold); clip-path:polygon(0% 0%,100% 0%,50% 50%); }
+  .flap-face{ position:absolute; inset:0; background:
+      linear-gradient(155deg, var(--paper) 60%, #fbf1e4 100%);
+      clip-path:polygon(2% 4%,98% 4%,50% 46%); }
+
+  .seal{
+    position:absolute; top:50%; left:50%; z-index:3;
+    width:15%; aspect-ratio:1/1;
+    transform:translate(-50%,-50%);
+    border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, var(--gold-light), var(--gold) 55%, var(--gold-deep) 100%);
+    box-shadow:0 3px 8px rgba(120,90,10,0.45), inset 0 -2px 4px rgba(0,0,0,0.25), inset 0 2px 3px rgba(255,255,255,0.5);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .envelope.is-breaking .seal{ animation:sealBreak .5s ease forwards; }
+  @keyframes sealBreak{
+    0%{ transform:translate(-50%,-50%) scale(1) rotate(0deg); opacity:1; }
+    35%{ transform:translate(-50%,-50%) scale(1.2) rotate(-8deg); opacity:1; }
+    100%{ transform:translate(-50%,-50%) scale(.25) rotate(10deg); opacity:0; }
+  }
+  .seal-heart{ position:relative; width:38%; height:34%; transform:rotate(-45deg); background:var(--paper); opacity:.9; }
+  .seal-heart::before, .seal-heart::after{ content:''; position:absolute; width:100%; height:100%; background:inherit; border-radius:50%; }
+  .seal-heart::before{ top:-50%; left:0; }
+  .seal-heart::after{ top:0; left:50%; }
+
+  /* ---------- LETTER ---------- */
+  .letter{
+    position:absolute; inset:0; margin:auto; z-index:5;
+    width:min(78%,320px);
+    aspect-ratio:3/4.15;
+    perspective:1400px;
+    opacity:0;
+    transform:scale(.45) translateY(55px);
+    pointer-events:none;
+  }
+  .letter.is-out{
+    animation:letterOut .85s cubic-bezier(.2,.75,.25,1) forwards;
+    pointer-events:auto;
+  }
+  @keyframes letterOut{
+    0%{ opacity:0; transform:scale(.42) translateY(70px); }
+    62%{ opacity:1; transform:scale(1.035) translateY(-8px); }
+    100%{ opacity:1; transform:scale(1) translateY(0); }
+  }
+
+  .letter-inner{
+    position:relative; width:100%; height:100%;
+    transform-style:preserve-3d;
+    transition:transform .95s cubic-bezier(.4,.1,.2,1);
+  }
+  .letter-inner.is-flipped{ transform:rotateY(180deg); }
+
+  .letter-face{
+    position:absolute; inset:0;
+    backface-visibility:hidden;
+    background:var(--paper);
+    border-radius:6px;
+    border:1px solid rgba(201,162,39,0.35);
+    box-shadow:0 20px 40px rgba(var(--shadow-tint),0.45), inset 0 0 0 6px rgba(255,255,255,0.5);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:26px 22px;
+    text-align:center;
+    cursor:pointer;
+  }
+  .letter-face::after{
+    content:''; position:absolute; left:8%; right:8%; top:33%; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(147,113,28,0.25), transparent);
+  }
+  .letter-face.back{ transform:rotateY(180deg); }
+
+  .letter-message{
+    font-style:italic; font-weight:500;
+    font-size:clamp(1.25rem,5.2vw,1.7rem);
+    line-height:1.5; color:var(--ink);
+    opacity:0; transform:translateY(14px);
+    transition:opacity .7s ease, transform .7s ease;
+  }
+  .letter.show-front .letter-message{ opacity:1; transform:translateY(0); }
+
+  .flip-hint{
+    position:absolute; bottom:20px; left:0; right:0;
+    font-size:13px; letter-spacing:.06em; color:var(--ink-soft);
+    opacity:0; transition:opacity .7s ease .35s;
+  }
+  .letter.show-front .flip-hint{ opacity:.85; animation:hintPulse 2.6s ease-in-out .9s infinite; }
+  @keyframes hintPulse{ 0%,100%{opacity:.65;} 50%{opacity:1;} }
+
+  .corner-hint{
+    position:absolute; top:14px; right:16px; max-width:38%;
+    font-size:12px; line-height:1.35; letter-spacing:.02em;
+    color:var(--gold-deep); text-align:right; font-style:italic;
+  }
+
+  .heart-wrap{ margin-bottom:14px; }
+  .heart{
+    position:relative; width:clamp(84px,24vw,116px); height:clamp(84px,24vw,116px);
+    transform:rotate(-45deg);
+    background:linear-gradient(135deg, var(--blush) 0%, var(--blush-deep) 55%, var(--gold-light) 100%);
+    box-shadow:0 10px 22px rgba(var(--shadow-tint),0.55);
+    cursor:pointer;
+    transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .heart:hover{ transform:rotate(-45deg) scale(1.04); }
+  .heart:before, .heart:after{ content:''; position:absolute; width:100%; height:100%; background:inherit; border-radius:50%; }
+  .heart:before{ top:-50%; left:0; }
+  .heart:after{ top:0; left:50%; }
+  .heart.pulse{ animation:heartPulse .55s ease; }
+  @keyframes heartPulse{
+    0%{ transform:rotate(-45deg) scale(1); }
+    30%{ transform:rotate(-45deg) scale(1.18); }
+    55%{ transform:rotate(-45deg) scale(.94); }
+    100%{ transform:rotate(-45deg) scale(1); }
+  }
+  .monogram{
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%) rotate(45deg);
+    font-family:'Dancing Script', cursive; font-weight:700;
+    font-size:clamp(15px,4.4vw,20px);
+    color:#fffaf2;
+    text-shadow:0 1px 3px rgba(120,60,80,0.45);
+    white-space:nowrap; z-index:2;
+  }
+
+  .secret-message{
+    min-height:2.6em; max-width:88%;
+    font-style:italic; font-size:clamp(1rem,4vw,1.2rem);
+    color:var(--ink); opacity:0; transform:translateY(8px);
+    transition:opacity .35s ease, transform .35s ease;
+  }
+  .secret-message.show{ opacity:1; transform:translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  }
+
+  @media (max-width:380px){
+    .corner-hint{ font-size:11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true" id="ambient"></div>
+
+<button class="reset-btn" id="resetBtn" aria-label="Reset the letter">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+  Reset
+</button>
+
+<main class="stage-wrap">
+  <p class="top-hint" id="topHint">tap the envelope&hellip;</p>
+
+  <div class="stage" id="stage">
+
+    <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open the envelope">
+      <div class="envelope-body">
+        <svg viewBox="0 0 400 258" preserveAspectRatio="none">
+          <rect class="env-rect" x="2" y="2" width="396" height="254" rx="8"/>
+          <line class="env-crease" x1="4" y1="254" x2="200" y2="129"/>
+          <line class="env-crease" x1="396" y1="254" x2="200" y2="129"/>
+        </svg>
+      </div>
+      <div class="flap" id="flap">
+        <div class="flap-gold"></div>
+        <div class="flap-face"></div>
+      </div>
+      <div class="seal" id="seal">
+        <div class="seal-heart"></div>
+      </div>
+    </div>
+
+    <div class="letter" id="letter">
+      <div class="letter-inner" id="letterInner">
+
+        <div class="letter-face front" id="letterFront">
+          <p class="letter-message">I love you Gummybear&#10084;&#65039;</p>
+          <p class="flip-hint">click to flip letter</p>
+        </div>
+
+        <div class="letter-face back" id="letterBack">
+          <span class="corner-hint">click the heart<br>to show message</span>
+          <div class="heart-wrap">
+            <div class="heart" id="heartBtn" role="button" tabindex="0" aria-label="Show a message">
+              <span class="monogram">T&nbsp;&middot;&nbsp;R</span>
+            </div>
+          </div>
+          <p class="secret-message" id="secretMessage"></p>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+(function(){
+  const envelope = document.getElementById('envelope');
+  const flap = document.getElementById('flap');
+  const letter = document.getElementById('letter');
+  const letterInner = document.getElementById('letterInner');
+  const letterFront = document.getElementById('letterFront');
+  const letterBack = document.getElementById('letterBack');
+  const heartBtn = document.getElementById('heartBtn');
+  const secretMessage = document.getElementById('secretMessage');
+  const resetBtn = document.getElementById('resetBtn');
+  const topHint = document.getElementById('topHint');
+  const ambient = document.getElementById('ambient');
+
+  // ambient floating motes
+  const moteCount = 10;
+  for(let i=0;i<moteCount;i++){
+    const m = document.createElement('div');
+    m.className = 'mote';
+    const size = 6 + Math.random()*16;
+    m.style.width = size+'px';
+    m.style.height = size+'px';
+    m.style.left = (Math.random()*100)+'%';
+    m.style.top = (Math.random()*100)+'%';
+    m.style.animationDuration = (10+Math.random()*10)+'s';
+    m.style.animationDelay = (Math.random()*8)+'s';
+    ambient.appendChild(m);
+  }
+
+  const messages = [
+    "I want to spend my life with you.",
+    "You're my favorite place to be.",
+    "Every love story is beautiful, but ours is my favorite.",
+    "Home isn't a place, it's you.",
+    "I fall for you a little more every day.",
+    "You make ordinary days feel like magic.",
+    "My heart chose you, and it never once looked back.",
+    "T + R, written in gold, meant forever.",
+    "You're the best part of my everyday.",
+    "Forever feels short when I imagine it with you.",
+    "You are my always, my favorite, my home.",
+    "With you, every 'someday' feels like 'now'."
+  ];
+  let lastIdx = -1;
+  function pickMessage(){
+    if(messages.length===1) return messages[0];
+    let idx;
+    do{ idx = Math.floor(Math.random()*messages.length); } while(idx===lastIdx);
+    lastIdx = idx;
+    return messages[idx];
+  }
+
+  let state = 'closed'; // closed -> opening -> open-front -> open-back
+
+  function openEnvelope(){
+    if(state!=='closed') return;
+    state = 'opening';
+    envelope.classList.add('is-breaking');
+    topHint.classList.add('hidden');
+
+    setTimeout(()=>{ letter.classList.add('is-out'); }, 340);
+    setTimeout(()=>{ envelope.classList.add('is-done'); }, 900);
+    setTimeout(()=>{
+      letter.classList.add('show-front');
+      state = 'open-front';
+    }, 1280);
+  }
+
+  function flipLetter(target){
+    if(state==='open-front'){
+      letterInner.classList.add('is-flipped');
+      state = 'open-back';
+    } else if(state==='open-back'){
+      if(target && target.closest('#heartBtn')) return;
+      letterInner.classList.remove('is-flipped');
+      state = 'open-front';
+    }
+  }
+
+  function showHeartMessage(e){
+    if(e) e.stopPropagation();
+    if(state!=='open-back') return;
+    heartBtn.classList.remove('pulse');
+    void heartBtn.offsetWidth;
+    heartBtn.classList.add('pulse');
+    secretMessage.classList.remove('show');
+    setTimeout(()=>{
+      secretMessage.textContent = pickMessage();
+      secretMessage.classList.add('show');
+    }, 200);
+  }
+
+  function resetAll(){
+    state = 'closed';
+    envelope.classList.remove('is-breaking','is-done');
+    letter.classList.remove('is-out','show-front');
+    letterInner.classList.remove('is-flipped');
+    secretMessage.classList.remove('show');
+    secretMessage.textContent = '';
+    topHint.classList.remove('hidden');
+    lastIdx = -1;
+  }
+
+  envelope.addEventListener('click', openEnvelope);
+  envelope.addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openEnvelope(); } });
+
+  letter.addEventListener('click', (e)=> flipLetter(e.target));
+
+  heartBtn.addEventListener('click', showHeartMessage);
+  heartBtn.addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); showHeartMessage(e); } });
+
+  resetBtn.addEventListener('click', resetAll);
+})();
+</script>
+
+</body>
+</html>
